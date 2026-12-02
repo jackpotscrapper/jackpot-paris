@@ -1,5 +1,5 @@
 {
-  "ts": "2026-12-02T06:04:22.102Z",
+  "ts": "2026-12-02T06:34:41.260Z",
   "results": {
     "pasino": {
       "ok": true,
@@ -51,8 +51,8 @@
       "ok": true,
       "data": {
         "mega_ultimate": "28 573 €",
-        "mega_blackjack": "11 435 €",
-        "minor": "9 978 €"
+        "mega_blackjack": "11 459 €",
+        "minor": "10 000 €"
       }
     }
   }

@@ -1,5 +1,5 @@
 {
-  "ts": "2026-12-07T05:34:10.823Z",
+  "ts": "2026-12-07T06:04:19.775Z",
   "results": {
     "pasino": {
       "ok": true,
@@ -28,8 +28,8 @@
     "elyseesclub": {
       "ok": true,
       "data": {
-        "blackjack": "58 255 €",
-        "ultimate": "23 620 €"
+        "blackjack": "58 928 €",
+        "ultimate": "26 231 €"
       }
     },
     "circus": {
@@ -51,8 +51,8 @@
       "ok": true,
       "data": {
         "mega_ultimate": "32 209 €",
-        "mega_blackjack": "12 907 €",
-        "minor": "11 317 €"
+        "mega_blackjack": "12 911 €",
+        "minor": "11 320 €"
       }
     }
   }

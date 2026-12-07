@@ -1,5 +1,5 @@
 {
-  "ts": "2026-12-07T08:34:56.253Z",
+  "ts": "2026-12-07T09:04:46.430Z",
   "results": {
     "pasino": {
       "ok": true,
@@ -20,9 +20,9 @@
     "barriere": {
       "ok": true,
       "data": {
-        "ultimate": "35 146 €",
-        "blackjack_major": "21 876 €",
-        "blackjack_minor": "13 769 €"
+        "ultimate": "36 976 €",
+        "blackjack_major": "22 777 €",
+        "blackjack_minor": "14 310 €"
       }
     },
     "elyseesclub": {

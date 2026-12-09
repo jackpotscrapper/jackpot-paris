@@ -1,10 +1,10 @@
 {
-  "ts": "2026-12-09T07:44:26.447Z",
+  "ts": "2026-12-09T08:14:04.599Z",
   "results": {
     "pasino": {
       "ok": true,
       "data": {
-        "ultimate": null,
+        "ultimate": "24 518 €",
         "blackjack_major": "30 516 €",
         "blackjack_minor": "21 497 €"
       }

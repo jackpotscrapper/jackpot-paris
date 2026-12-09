@@ -442,6 +442,15 @@ async function scrapeMontmartre(page) {
 //         (sans Puppeteer). Si la page ne déclenche plus l'appel (chargement différé,
 //         checkpoint anti-bot, changement du site), l'Ultimate est quand même récupéré.
 //         Le résultat du navigateur reste prioritaire.
+// v4.22 : /uth/ est revenu mais le jeu s'appelle désormais « Quinte Flush Royale » (meter « Jackpot UHP 5 euros ») :
+//         identification par nom du jeu, nom des meters ou URL de l'endpoint (voir pasinoParse).
+// v4.21 : l'endpoint /uth/ renvoie désormais une erreur HTTP 4xx (/bj/ fonctionne encore).
+//         Le scraper écoute TOUS les appels de la page vers appolonia-api.partouche.com (avec
+//         leur statut HTTP), découvre les URLs dans le HTML, et les rejoue côté Node : un nouvel
+//         endpoint de l'Ultimate est détecté tout seul. Mot-clé "poker" ajouté.
+
+// URLs de l'API Partouche vues pendant le run (écoute de la page + découverte dans le HTML)
+const pasinoDiscovered = new Set();
 
 const pasinoClean = (value) => {
   const n = Number(value);
@@ -449,20 +458,37 @@ const pasinoClean = (value) => {
   return Math.floor(n).toLocaleString('fr-FR') + ' €';
 };
 
-// Réponses API -> { ultimate, blackjack_major, blackjack_minor } (identification par "name")
+// Réponses API -> { ultimate, blackjack_major, blackjack_minor }
+// v4.22 : Partouche a renommé le jeu de /uth/ en « Quinte Flush Royale » (le meter s'appelle
+// « Jackpot UHP 5 euros »). L'identification ne repose donc plus sur le seul nom du jeu :
+//   1. Blackjack : nom contenant blazing / black ;
+//   2. Ultimate  : mots-clés dans le nom du jeu OU dans le nom d'un meter (uhp, uth, ultimate,
+//      hold, texas, poker) ;
+//   3. à défaut, l'URL de l'endpoint (/uth/ = Ultimate, /bj/ = Blackjack), mémorisée dans __url.
 function pasinoParse(responses) {
   const result = { ultimate: null, blackjack_major: null, blackjack_minor: null };
+  const ULT = ['ultimate', 'uth', 'uhp', 'hold', 'texas', 'poker'];
   for (const json of responses) {
+    const url = (json && json.__url) || '';
     for (const entry of (json?.data || [])) {
       if (!entry?.meters) continue;
       const name = (entry.name || '').toLowerCase();
+      const meterNames = entry.meters.map(m => (m.name || '').toLowerCase()).join(' | ');
       const meters = [...entry.meters].sort((a, b) => (a.index || 0) - (b.index || 0));
-      if (name.includes('blazing') || name.includes('black')) {
+
+      let kind = null;
+      if (name.includes('blazing') || name.includes('black')) kind = 'bj';
+      else if (ULT.some(k => name.includes(k) || meterNames.includes(k))) kind = 'ult';
+      else if (url.includes('/uth/')) kind = 'ult';
+      else if (url.includes('/bj/')) kind = 'bj';
+
+      if (kind === 'bj') {
         if (!result.blackjack_major) result.blackjack_major = pasinoClean(meters[0]?.value);
         if (!result.blackjack_minor) result.blackjack_minor = pasinoClean(meters[1]?.value);
-      } else if (name.includes('ultimate') || name.includes('uth') || name.includes('uhp') ||
-                 name.includes('hold') || name.includes('texas')) {
+      } else if (kind === 'ult') {
         if (!result.ultimate) result.ultimate = pasinoClean(meters[0]?.value);
+      } else {
+        console.log('  Pasino jeu non reconnu:', JSON.stringify({ url, name: entry.name, meters: meterNames }));
       }
     }
   }
@@ -470,10 +496,15 @@ function pasinoParse(responses) {
 }
 
 // Appel direct de l'API depuis Node (fetch natif, Node 24)
-async function pasinoDirectApi() {
+// v4.21 : l'endpoint /uth/ a disparu (HTTP 4xx) alors que /bj/ répond encore. On teste donc
+// /bj/ et /uth/, quelques noms probables, ET toutes les URLs de l'API vues par la page.
+async function pasinoDirectApi(extraUrls = []) {
   const responses = [];
-  for (const ep of ['bj', 'uth']) {
-    const url = `https://appolonia-api.partouche.com/site/00066/${ep}/progressive/amount`;
+  const base = 'https://appolonia-api.partouche.com/site/00066';
+  const urls = new Set(['bj', 'uth', 'uhp', 'poker', 'ultimate', 'holdem']
+    .map(ep => `${base}/${ep}/progressive/amount`));
+  extraUrls.forEach(u => urls.add(u));
+  for (const url of urls) {
     try {
       const res = await fetch(url, {
         headers: {
@@ -485,18 +516,19 @@ async function pasinoDirectApi() {
         signal: AbortSignal.timeout(15000)
       });
       if (!res.ok) {
-        console.log(`  Pasino API directe /${ep}: HTTP ${res.status}`);
+        console.log(`  Pasino API directe: HTTP ${res.status} ${url}`);
         continue;
       }
       const json = await res.json();
+      json.__url = url;
       responses.push(json);
       for (const entry of (json?.data || [])) {
         console.log('  Pasino API directe jeu vu:', JSON.stringify({
-          ep, name: entry?.name, meters: (entry?.meters || []).map(m => m.value)
+          url, name: entry?.name, meters: (entry?.meters || []).map(m => m.value)
         }));
       }
     } catch (e) {
-      console.log(`  Pasino API directe /${ep}: ${e.message}`);
+      console.log(`  Pasino API directe: ${e.message} ${url}`);
     }
   }
   return pasinoParse(responses);
@@ -509,14 +541,18 @@ async function scrapePasinoBrowser(page) {
 
   page.on('response', async (response) => {
     const url = response.url();
-    if (url.includes('appolonia-api.partouche.com/site/00066') &&
-        url.includes('progressive/amount')) {
-      try {
-        responses.push(await response.json());
+    if (!url.includes('appolonia-api.partouche.com')) return;
+    pasinoDiscovered.add(url);
+    console.log(`  Pasino appel API de la page: HTTP ${response.status()} ${url}`);
+    if (!response.ok()) return;
+    try {
+      const json = await response.json();
+      if (json && Array.isArray(json.data)) {
+        json.__url = url;
+        responses.push(json);
         seenUrls.add(url);
-        console.log('  Pasino réponse interceptée:', url);
-      } catch (e) {}
-    }
+      }
+    } catch (e) {}
   });
 
   // networkidle2 n'est plus fiable sur ce site : on se contente du DOM chargé
@@ -555,28 +591,31 @@ async function scrapePasinoBrowser(page) {
   if (!result.ultimate || !result.blackjack_major) {
     console.log('  ↪ Pasino: valeurs manquantes, appel direct depuis la page');
     const direct = await page.evaluate(async (alreadySeen) => {
-      const re = /appolonia-api\.partouche\.com\/site\/00066\/([A-Za-z0-9_-]+)\/progressive\/amount/g;
-      const eps = new Set(['bj', 'uth']);
+      const re = /https:\/\/appolonia-api\.partouche\.com\/[A-Za-z0-9_\-\/.?=&%]+/g;
+      const urls = new Set([
+        'https://appolonia-api.partouche.com/site/00066/bj/progressive/amount',
+        'https://appolonia-api.partouche.com/site/00066/uth/progressive/amount'
+      ]);
       const scan = (text) => {
         let m;
-        while ((m = re.exec(text || '')) !== null) eps.add(m[1]);
+        while ((m = re.exec(text || '')) !== null) urls.add(m[0]);
       };
       try { performance.getEntriesByType('resource').forEach(e => scan(e.name)); } catch (e) {}
       try { scan(document.documentElement.outerHTML); } catch (e) {}
 
       const out = [];
-      for (const ep of eps) {
-        const url = `https://appolonia-api.partouche.com/site/00066/${ep}/progressive/amount`;
+      for (const url of urls) {
         if (alreadySeen.includes(url)) continue;
         try {
           const res = await fetch(url, { credentials: 'omit' });
-          out.push(await res.json());
+          if (res.ok) { const j = await res.json(); j.__url = url; out.push(j); }
         } catch (e) {}
       }
-      return { endpoints: [...eps], out };
+      return { endpoints: [...urls], out };
     }, [...seenUrls]).catch(() => ({ endpoints: [], out: [] }));
 
-    console.log('  Pasino endpoints testés:', direct.endpoints.join(', '));
+    direct.endpoints.forEach(u => pasinoDiscovered.add(u));
+    console.log('  Pasino URLs testées:', direct.endpoints.join(', '));
     responses.push(...direct.out);
     result = pasinoParse(responses);
   }
@@ -607,7 +646,7 @@ async function scrapePasino(page) {
   // Complément : API directe côté Node pour tout ce que le navigateur n'a pas fourni
   if (!result.ultimate || !result.blackjack_major || !result.blackjack_minor) {
     console.log('  ↪ Pasino: complément par API directe (Node)');
-    const direct = await pasinoDirectApi();
+    const direct = await pasinoDirectApi([...pasinoDiscovered]);
     for (const k of Object.keys(result)) {
       if (!result[k] && direct[k]) result[k] = direct[k];
     }

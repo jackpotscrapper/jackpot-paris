@@ -1,12 +1,12 @@
 {
-  "ts": "2026-12-11T11:20:43.620Z",
+  "ts": "2026-12-11T11:50:41.088Z",
   "results": {
     "pasino": {
       "ok": true,
       "data": {
-        "ultimate": "34 601 €",
+        "ultimate": "34 626 €",
         "blackjack_major": "33 192 €",
-        "blackjack_minor": "6 302 €"
+        "blackjack_minor": "6 303 €"
       }
     },
     "imperial": {
@@ -44,7 +44,7 @@
       "data": {
         "blackjack_minor": "4 998 €",
         "blackjack_major": "14 712 €",
-        "ultimate": "14 404 €"
+        "ultimate": "14 433 €"
       }
     },
     "montmartre": {

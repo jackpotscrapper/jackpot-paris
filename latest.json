@@ -1,5 +1,5 @@
 {
-  "ts": "2026-12-18T05:35:33.718Z",
+  "ts": "2026-12-18T06:09:32.492Z",
   "results": {
     "pasino": {
       "ok": true,
@@ -40,7 +40,9 @@
       }
     },
     "pierrecharron": {
-      "ok": true,
+      "ok": false,
+      "stale": true,
+      "error": "Navigation timeout of 90000 ms exceeded",
       "data": {
         "blackjack_minor": "11 056 €",
         "blackjack_major": "21 376 €",
@@ -51,8 +53,8 @@
       "ok": true,
       "data": {
         "mega_ultimate": "44 048 €",
-        "mega_blackjack": "16 112 €",
-        "minor": "4 293 €"
+        "mega_blackjack": "16 150 €",
+        "minor": "4 328 €"
       }
     }
   }

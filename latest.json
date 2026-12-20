@@ -1,20 +1,20 @@
 {
-  "ts": "2026-12-20T17:17:37.516Z",
+  "ts": "2026-12-20T17:48:01.746Z",
   "results": {
     "pasino": {
       "ok": true,
       "data": {
-        "ultimate": "45 387 €",
-        "blackjack_major": "45 668 €",
-        "blackjack_minor": "4 261 €"
+        "ultimate": "45 514 €",
+        "blackjack_major": "45 717 €",
+        "blackjack_minor": "4 305 €"
       }
     },
     "imperial": {
       "ok": true,
       "data": {
-        "blackjack_minor": "4 347 €",
-        "blackjack_major": "13 371 €",
-        "ultimate": "19 019 €"
+        "blackjack_minor": "4 361 €",
+        "blackjack_major": "13 386 €",
+        "ultimate": "19 062 €"
       }
     },
     "barriere": {
@@ -42,9 +42,9 @@
     "pierrecharron": {
       "ok": true,
       "data": {
-        "blackjack_minor": "12 438 €",
-        "blackjack_major": "22 896 €",
-        "ultimate": "17 644 €"
+        "blackjack_minor": "12 466 €",
+        "blackjack_major": "22 927 €",
+        "ultimate": "17 703 €"
       }
     },
     "montmartre": {

@@ -1,12 +1,12 @@
 {
-  "ts": "2026-12-27T14:08:26.029Z",
+  "ts": "2026-12-27T14:41:51.812Z",
   "results": {
     "pasino": {
       "ok": true,
       "data": {
-        "ultimate": "23 964 €",
-        "blackjack_major": "55 291 €",
-        "blackjack_minor": "6 573 €"
+        "ultimate": "23 986 €",
+        "blackjack_major": "55 310 €",
+        "blackjack_minor": "6 589 €"
       }
     },
     "imperial": {
@@ -40,7 +40,9 @@
       }
     },
     "pierrecharron": {
-      "ok": true,
+      "ok": false,
+      "stale": true,
+      "error": "net::ERR_CONNECTION_TIMED_OUT at https://www.clubpierrecharron.com/",
       "data": {
         "blackjack_minor": "8 239 €",
         "blackjack_major": "29 218 €",
